@@ -1,70 +1,72 @@
 """
 RentDirect Nigeria - Backend API
-Main application file
+Now with PostgreSQL database connection
 """
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+import psycopg2
+from psycopg2.extras import RealDictCursor
+import os
 
-# Create FastAPI application
+# Database configuration from environment variables
+DB_CONFIG = {
+    "host": os.getenv("DATABASE_HOST", "localhost"),
+    "port": os.getenv("DATABASE_PORT", "5432"),
+    "database": os.getenv("DATABASE_NAME", "rentdirect"),
+    "user": os.getenv("DATABASE_USER", "donald"),
+    "password": os.getenv("DATABASE_PASSWORD", "devops2024")
+}
+
 app = FastAPI(
     title="RentDirect Nigeria API",
-    description="Connect property owners with renters directly",
-    version="1.0.0"
+    description="Backend with PostgreSQL",
+    version="2.0.0"
 )
+
+def get_db_connection():
+    """Get database connection"""
+    try:
+        conn = psycopg2.connect(**DB_CONFIG, cursor_factory=RealDictCursor)
+        return conn
+    except psycopg2.Error as e:
+        print(f"Database error: {e}")
+        return None
 
 @app.get("/")
 def home():
-    """Welcome endpoint"""
     return {
         "message": "Welcome to RentDirect Nigeria API",
-        "version": "1.0.0",
-        "status": "running"
+        "version": "2.0.0"
+    }
+
+@app.get("/health")
+def health_check():
+    conn = get_db_connection()
+    db_status = "connected" if conn else "disconnected"
+    if conn:
+        conn.close()
+    
+    return {
+        "status": "healthy",
+        "database": db_status
     }
 
 @app.get("/properties")
 def get_properties():
-    """Get all available properties"""
-    # Temporary data (will connect to database later)
-    properties = [
-        {
-            "id": 1,
-            "name": "Sunset Apartments",
-            "city": "Lagos",
-            "bedrooms": 2,
-            "rent": 450000
-        },
-        {
-            "id": 2,
-            "name": "Ocean View",
-            "city": "Lagos",
-            "bedrooms": 3,
-            "rent": 600000
-        },
-        {
-            "id": 3,
-            "name": "Downtown Loft",
-            "city": "Abuja",
-            "bedrooms": 1,
-            "rent": 300000
-        }
-    ]
-    return properties
-
-@app.get("/health")
-def health_check():
-    return{
-          "status": "healthy",
-          "api": "running",
-          "timestamp": "2026-01-07"
-          }
-
-
-#Question 1: Why can't the container see your /home/donald files?
-#Your answer:this is because it does not run its own OS
-
-
-#Question 2: Why did the container only have 4 processes while your host has 293?
-Your answer: This is because the host has other application instaled in it while the container has only the docker image file that is light weght
-
-#Question 3: In a DevOps role, why is container isolation important for security?
-#Your answer: it is important for security because it does not get exposed to the entire application in the host and it will not be corrupt with any vireus in the host
+    """Get properties from database"""
+    conn = get_db_connection()
+    
+    if not conn:
+        raise HTTPException(status_code=500, detail="Database unavailable")
+    
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, name, city, bedrooms, rent FROM properties ORDER BY id")
+        properties = cursor.fetchall()
+        cursor.close()
+        conn.close()
+        return properties
+    except psycopg2.Error as e:
+        if conn:
+            conn.close()
+        raise HTTPException(status_code=500, detail=str(e))

@@ -1,25 +1,21 @@
-nano .gitignore
-```
-
-**Type this:**
 ```
 # Python
 __pycache__/
 *.py[cod]
-*$py.class
 *.so
 .Python
 venv/
 env/
-ENV/
+*.egg-info/
 
-# FastAPI
+# Environment variables (SECRETS!)
 .env
-*.log
+.env.local
+*.env
 
 # Database
 *.db
-*.sqlite
+*.sqlite3
 
 # IDE
 .vscode/
@@ -31,15 +27,12 @@ ENV/
 .DS_Store
 Thumbs.db
 
-# Sensitive (NEVER commit these!)
-config.jso
-secrets.json
-*.pem
-*.key
-.env.local
+# Docker
+*.log
 
-venv/ → Virtual environment (recreated with pip install)
-.env → Environment variables (has secrets!)
-*.log → Log files (large, temporary)
-.vscode/ → Editor settings (personal)
-*.pem, *.key → SSH keys, certificates (SECRETS!)
+# Sensitive
+config.json
+*password*
+*secret*
+```
+

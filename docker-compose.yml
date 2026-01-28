@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  database:
+    image: postgres:16
+    container_name: rentdirect-db
+    environment:
+      POSTGRES_DB: rentdirect
+      POSTGRES_USER: donald
+      POSTGRES_PASSWORD: devops2024
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U donald -d rentdirect"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+  
+  backend:
+    build: .
+    container_name: rentdirect-api
+    ports:
+      - "8000:8000"
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      DATABASE_HOST: database
+      DATABASE_PORT: 5432
+      DATABASE_NAME: rentdirect
+      DATABASE_USER: donald
+      DATABASE_PASSWORD: devops2024
+
+volumes:
+  postgres-data:
